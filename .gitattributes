@@ -1,0 +1,8 @@
+# Git LFS — Blender Kit large files (Vel Homes Interior Studio)
+# Large Blender kit files are stored with Git LFS, not as normal small files.
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.zip filter=lfs diff=lfs merge=lfs -text
+blender-kit/*.blend filter=lfs diff=lfs merge=lfs -text
+blender-kit/*.glb filter=lfs diff=lfs merge=lfs -text
+blender-kit/*.zip filter=lfs diff=lfs merge=lfs -text
