@@ -4137,7 +4137,7 @@ function ensureHallItems(){
   });
 }
 /* Real .glb models on GitHub Pages: the model files are embedded as
-   base64 in assets/models-b64-1.js / -2.js (the GitHub connector cannot
+   base64 in assets/models-b64-1.js … -5.js (the GitHub connector cannot
    push binary .glb files). They load lazily, in the background, only
    when a room with a real model opens, so the studio open stays fast.
    If the embedded data is absent (e.g. someone deleted those files),
@@ -4148,7 +4148,7 @@ function ensureModelsB64(){
   if(window.MODELS_B64)return Promise.resolve();
   if(_mb64p)return _mb64p;
   function tag(src){return new Promise(function(res,rej){var s=document.createElement('script');s.src=src;s.onload=function(){res()};s.onerror=function(){rej(new Error(src))};document.head.appendChild(s)})}
-  _mb64p=tag('assets/models-b64-1.js').then(function(){return tag('assets/models-b64-2.js')}).catch(function(){});
+  _mb64p=tag('assets/models-b64-1.js').then(function(){return tag('assets/models-b64-2.js')}).then(function(){return tag('assets/models-b64-3.js')}).then(function(){return tag('assets/models-b64-4.js')}).then(function(){return tag('assets/models-b64-5.js')}).catch(function(){});
   return _mb64p;
 }
 function modelBytes(file){
