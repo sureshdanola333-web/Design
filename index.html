@@ -3595,6 +3595,20 @@ function protect(obj){
         m.aoMap=null;m.normalMap=null;
         if(m.roughness<0.55)m.roughness=0.55;
         m.envMap=null;m.envMapIntensity=0;
+        /* Small model pieces (diya, bell, toys, plant leaves) sit in
+           shadowed corners and went black: the baked colour is lit
+           only by the room lights, and a corner gets almost none.
+           A gentle emissive lift in the piece's own colour keeps it
+           readable everywhere without changing its colour. Glass and
+           vertex-coloured pieces are left alone. */
+        if(!m.transparent&&!(m.opacity<1)){
+          if(m.map&&!m.vertexColors){
+            m.emissive=new THREE.Color(0xffffff);
+            m.emissiveMap=m.map;m.emissiveIntensity=0.22;
+          }else if(m.color&&!m.vertexColors){
+            m.emissive=m.color.clone();m.emissiveIntensity=0.28;
+          }
+        }
         /* olive leaves baked near-lime; tone to a real leaf green */
         if(/leaf|olive/i.test(m.name||'')&&m.color)
           m.color.multiplyScalar(0.5);
@@ -7634,6 +7648,77 @@ restore();
       map:new THREE.CanvasTexture(c),depthTest:false}));
     s.scale.set(4.1,.77,1);s.position.set(x,8.1,z);g.add(s);
   }
+  /* SMALL ITEMS GOING BLACK (Vel: furniture chinna chinna items
+     malli black aipotunnai). Three causes, all size-related:
+     1. The key-light shadow map covers 44-52 ft, so one shadow
+        texel is bigger than a book, bottle, handle or diya —
+        receiving that shadow blackened the whole small piece.
+     2. box() draws a black edge outline on every box; on a tiny
+        box the outline is most of what you see.
+     3. A small piece in a shadowed corner gets almost no light,
+        and its matte colour reads as black.
+     Fix for pieces up to 1.5 ft: no shadow receiving, no edge
+     outline, and a gentle emissive lift in the piece's own
+     colour/texture. Big furniture, walls and floors are untouched,
+     so the approved look stays. Real-model pieces already skip
+     shadow receiving and get their lift in protect(). */
+  function meshSize(o){
+    var q=o.geometry&&o.geometry.parameters,s=1;
+    try{var ws=new THREE.Vector3();o.getWorldScale(ws);
+      s=Math.max(Math.abs(ws.x),Math.abs(ws.y),Math.abs(ws.z))}catch(e){}
+    if(q){
+      var d=Math.max(q.width||0,q.height||0,q.depth||0,
+        (q.radiusTop||q.radius||0)*2,(q.radiusBottom||0)*2);
+      if(d>0)return d*s;
+    }
+    if(o.geometry){
+      if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+      var bb=o.geometry.boundingBox;
+      if(bb)return Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y,
+        bb.max.z-bb.min.z)*s;
+    }
+    return 99;
+  }
+  function liftSmall(g){
+    if(!g)return;
+    try{g.updateMatrixWorld(true)}catch(e){}
+    var uses=new Map(),small=[];
+    g.traverse(function(o){
+      if(!o.isMesh)return;
+      var ms=Array.isArray(o.material)?o.material:
+        (o.material?[o.material]:[]);
+      var isModel=ms.some(function(m){
+        return m.userData&&m.userData.mdimpOrig});
+      if(isModel){o.receiveShadow=false;return}
+      var sz=meshSize(o);
+      ms.forEach(function(m){uses.set(m,(uses.get(m)||0)+1)});
+      if(sz<=1.5)small.push(o);
+    });
+    small.forEach(function(o){
+      o.receiveShadow=false;
+      o.children.forEach(function(c){
+        if(c.isLineSegments)c.visible=false});
+      var ms=Array.isArray(o.material)?o.material:
+        (o.material?[o.material]:[]);
+      var lifted=ms.map(function(m){
+        if(!m.isMeshStandardMaterial||m.transparent||
+           m.opacity<1||(m.userData&&m.userData.vhLift))return m;
+        if(m.emissive&&m.emissive.getHex())return m; /* LED etc. */
+        /* A material shared with big furniture is cloned first, so
+           the lift never washes the big piece. */
+        var mm=(uses.get(m)>1)?m.clone():m;
+        mm.userData=mm.userData||{};mm.userData.vhLift=1;
+        if(mm.map&&!mm.vertexColors){
+          mm.emissive=new THREE.Color(0xffffff);
+          mm.emissiveMap=mm.map;mm.emissiveIntensity=0.2;
+        }else if(mm.color){
+          mm.emissive=mm.color.clone();mm.emissiveIntensity=0.26;
+        }
+        return mm;
+      });
+      o.material=Array.isArray(o.material)?lifted:lifted[0];
+    });
+  }
   /* Same material finish as a single room: cine() (colour
      conversion, matte finish, normal maps) then dress(). Both
      walk the whole world; already-finished materials are guarded
@@ -7670,6 +7755,7 @@ restore();
     g.children.slice().forEach(function(c){
       if(before.indexOf(c)<0&&c.isLight)g.remove(c);
     });
+    liftSmall(g);
   }
   function addRoom(k,p){
     var g=build(k,true);
@@ -7914,7 +8000,10 @@ restore();
     if(S.room!=='all'){
       gen++;queue=[];roomGroups={};
       var c=document.getElementById('vh-house-chip');if(c)c.remove();
-      setPixelRatio(false);prevDrawHouse();return;
+      setPixelRatio(false);prevDrawHouse();
+      /* Single room / 360: same small-item fix as the house. */
+      if(typeof world!=='undefined'&&world)liftSmall(world);
+      return;
     }
     setPixelRatio(true);
     try{drawHouse()}
