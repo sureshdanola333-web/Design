@@ -8655,10 +8655,18 @@ restore();
 #vhDrawBtn,#vhDrawMenu{display:none!important}
 #hbar .vhdraw{margin:8px 0;padding:8px 0;border-bottom:1px solid rgba(244,247,245,.2)}
 #hbar .vhdraw-h{padding:2px 12px 6px;font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:rgba(244,247,245,.6)}
-/* Place dots even smaller still (Vel): tiny circles, centred on the
-   same spot (margin + half size = the 16px/17px translate offset). */
-#ov .hot{width:12px;height:12px;margin:10px 0 0 10px;border-width:1px;font-size:8px;line-height:1;font-weight:600;background:rgba(255,255,255,.94);box-shadow:0 1px 3px #0005}
-#lockov button{width:14px;height:14px;margin:10px 0 0 10px;border-width:1px;font-size:8px;box-shadow:0 1px 3px #0005}
+/* Place dots even smaller (Vel): just 7px tiny circles. The button
+   keeps its original 32px/34px invisible tap area centred on the
+   same spot, so the dots stay easy to tap on mobile and tablet. */
+#ov .hot{width:32px;height:32px;margin:0;border:0;background:transparent;box-shadow:none;font-size:0;color:transparent}
+#lockov button{width:34px;height:34px;margin:0;border:0;background:transparent;box-shadow:none;font-size:0;color:transparent}
+#ov .hot::before,#lockov button::before{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;box-sizing:border-box;transform:translate(-50%,-50%);border-radius:50%;background:rgba(255,255,255,.96);border:1px solid var(--acc);box-shadow:0 1px 3px #0006}
+#lockov button.on{background:transparent}
+#lockov button.on::before{background:var(--acc)}
+#ov .hot:active::before,#lockov button:active::before{transform:translate(-50%,-50%) scale(1.6)}
+#ov .hot:focus-visible,#lockov button:focus-visible{outline:none}
+#ov .hot:focus-visible::before,#lockov button:focus-visible::before{box-shadow:0 0 0 3px rgba(15,107,92,.45)}
+@media(hover:hover){#ov .hot:hover::before,#lockov button:hover::before{transform:translate(-50%,-50%) scale(1.4)}}
 @media print{#hbar{display:none!important}}
 </style>
 <script>
