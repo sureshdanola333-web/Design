@@ -8066,7 +8066,7 @@ restore();
    replaced by a single "Kitchen" button; tapping it drops down a
    menu with every kitchen section (layout, shape, shutter, glass,
    countertop, backsplash, chimney, hardware, walls, floor, ceiling,
-   lights, furniture, view), the Which-wall choices, and only the
+   lights, furniture, view), and only the
    kitchen toolbar actions (+ Furniture, Reset room). Vel removed
    This wall drawing, Show sizes, Round edges, Download, Site
    measurements, All drawings of this room, AI render and Reset all
@@ -8075,10 +8075,13 @@ restore();
    sits its own "Drawings and files" button; its dropdown holds the
    drawings (this wall, all drawings of this room, drawings & files,
    download 3D room), Site measurements and AI render.
-   In the Kitchen room the separate toolbar grid and
-   Which-wall selector are hidden — they live only under this button
-   (selected-item move/remove controls still show when an item is
-   tapped). Choosing a section shows it below, exactly as the old
+   In the Kitchen room the separate toolbar grid is hidden — it
+   lives only under this button (selected-item move/remove controls
+   still show when an item is tapped). The Which-wall section is NOT
+   in this dropdown (Vel): Main wall to 3D view sits below the front
+   design view in #bar, always visible, so the 3D view and the other
+   wall options are there at once in an emergency, without opening
+   any menu — the same place every other room already has it. Choosing a section shows it below, exactly as the old
    dropdown did — the old #sec select stays in the DOM (hidden) so
    show() and every existing handler keep working unchanged. Other
    rooms keep their dropdown and toolbar as before. */
@@ -8092,14 +8095,6 @@ restore();
     ['Kitchen design',['Layout and size','Shape: L, U and more','Style templates','Colour theme','Shutter finish','Shutter colour','Carcass colour','Accent colour','Glass type','Countertop','Backsplash','Chimney style','Hardware']],
     ['Walls, floor and light',['Wall colour','Wall finish','Wall panels','Wall decor','Flooring','Ceiling design','Ceiling colour','Lighting','Hanging lights']],
     ['Furniture and view',['Furniture','View and camera']]
-  ];
-  var WALLS=[
-    ['back','Main wall'],
-    ['panelL','Left wall'],
-    ['panelR','Right wall'],
-    ['panelF','Door wall'],
-    ['pano','360° view'],
-    ['3d','3D view: move furniture']
   ];
   function actions(){
     /* Kitchen items only (Vel): no This wall drawing, Show sizes,
@@ -8134,7 +8129,7 @@ restore();
     +'#vhDrawMenu button{display:block;width:100%;text-align:left;white-space:normal;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;padding:11px 10px;font-size:15px}'
     +'#vhDrawMenu button:last-child{border-bottom:0}'
     +'#vhDrawMenu button:focus-visible,#vhDrawBtn:focus-visible{outline:3px solid var(--acc);outline-offset:2px}'
-    +'body.vh-kitchen #bar .bg,body.vh-kitchen #bar .vw,body.vh-kitchen #bar>[data-ai]{display:none!important}'
+    +'body.vh-kitchen #bar .bg,body.vh-kitchen #bar>[data-ai]{display:none!important}'
     +'@media print{#vhKitchenBtn,#vhKitchenMenu,#vhDrawBtn,#vhDrawMenu{display:none!important}}'
     +'</style>');
 
@@ -8215,15 +8210,6 @@ restore();
       addHead('More kitchen options');
       rest.forEach(addItem);
     }
-    addHead('Which wall');
-    WALLS.forEach(function(pair){
-      var it=document.createElement('button');
-      it.type='button';
-      it.setAttribute('role','menuitem');
-      it.dataset.vhkwall=pair[0];
-      it.textContent=pair[1];
-      menu.appendChild(it);
-    });
     addHead('Kitchen tools');
     actions().forEach(function(pair){
       var it=document.createElement('button');
@@ -8310,17 +8296,6 @@ restore();
         syncLabel();
       }
       closeMenu();
-      return;
-    }
-    var wall=e.target.closest&&e.target.closest('[data-vhkwall]');
-    if(wall){
-      e.stopPropagation();
-      closeMenu();
-      var wsel=document.querySelector('#wallsel');
-      if(wsel){
-        wsel.value=wall.dataset.vhkwall;
-        wsel.dispatchEvent(new Event('change',{bubbles:true}));
-      }
       return;
     }
     var act=e.target.closest&&e.target.closest('[data-vhkma]');
