@@ -8731,4 +8731,148 @@ restore();
   });
 })();
 </script>
+<style>
+/* Vel (web layout): the 3D designing view comes first at the top,
+   the walls / options section that was on the right side goes below
+   it, and the payment section comes below that with each room's
+   amount separate. Landing frames sit level, side by side. */
+@media(min-width:761px){
+  main{grid-template-columns:minmax(0,1fr);max-width:1280px;margin:0 auto;padding:0 clamp(12px,3vw,28px);gap:12px}
+  #stage{grid-column:1;grid-row:1;width:100%;max-width:none;justify-self:stretch}
+  #view{height:min(76vh,840px);min-height:420px}
+  #bar{grid-column:1;grid-row:2}
+  main>aside{grid-column:1;grid-row:3;width:100%;max-height:none;overflow:visible}
+  #panel .sw{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+  #panel label{max-width:560px}
+  #land .lsub{padding-top:34px}
+}
+body>section{max-width:1280px;margin:0 auto;padding:20px clamp(12px,3vw,28px) 30px}
+#price{max-width:1280px;margin:10px auto 0;padding-left:clamp(12px,3vw,28px);padding-right:clamp(12px,3vw,28px)}
+/* Payment: each room separate */
+#vhRoomPay{margin:6px 0 18px}
+#vhRoomPay h3{margin:0 0 4px;font-size:17px}
+#vhRoomPay .vh-pay-note{margin:0 0 12px;color:var(--mute)}
+#vhRoomPay .vh-pay-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+#vhRoomPay .vh-pay-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#vhRoomPay .vh-pay-card span{display:block;color:var(--mute);font-size:13px;font-weight:600}
+#vhRoomPay .vh-pay-card strong{display:block;margin:4px 0 2px;font-size:21px;letter-spacing:-.01em}
+#vhRoomPay .vh-pay-card small{display:block;color:var(--mute)}
+#vhRoomPay .vh-pay-total{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:14px;padding-top:12px;border-top:2px solid var(--acc);font-size:15px}
+#vhRoomPay .vh-pay-total b{font-size:17px}
+#boq tr.vh-room-sub td{background:var(--bg);font-weight:650;border-top:1px solid var(--line)}
+#boq tr.vh-sub-total td{font-weight:650}
+@media(max-width:560px){
+  #vhRoomPay .vh-pay-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #vhRoomPay .vh-pay-card{padding:10px 12px}
+  #vhRoomPay .vh-pay-card strong{font-size:18px}
+  #boq{font-size:12.5px}
+  #boq td,#boq th{padding:6px 4px}
+}
+/* Landing: both frames level — headline and text start at the same
+   line, and the Premium / Site Plan cards stay side by side with
+   equal height instead of one up and one down. */
+#land .lhero{align-items:start}
+#land .pk{align-items:stretch}
+#land .pk button,#land .pk>label.pkcard{height:100%}
+#land .pk em{margin-top:auto;display:flex;align-items:center;justify-content:center;min-height:46px}
+@media(max-width:760px){
+  #land .lwrap{padding-left:14px;padding-right:14px}
+  #land .lhero{gap:16px;padding-top:calc(env(safe-area-inset-top,0px) + 30px);padding-bottom:26px}
+  #land h1{font-size:clamp(36px,11vw,48px)}
+  #land .lsub p{font-size:15px}
+  #land .pk{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #land .pk button,#land .pk>label.pkcard{gap:6px;padding:10px}
+  #land .pk b{font-size:15px}
+  #land .pk strong{font-size:17px}
+  #land .pk span{font-size:12px;line-height:1.4}
+  #land .pk em{font-size:13px;padding:9px 6px;min-height:44px}
+}
+@media(max-width:380px){
+  #land .pk b{font-size:14px}
+  #land .pk strong{font-size:15.5px}
+  #land .pk span{font-size:11.5px}
+  #land .pk em{font-size:12px}
+}
+</style>
+<script>
+(function(){
+  /* Payment section: every room's amount separate — a room-wise
+     summary above the bill, plus a total row after each room's
+     items in the bill itself. Runs after every quote rebuild, so
+     amounts always match the design and the GST choice. */
+  function roomPay(){
+    var table=document.querySelector('#boq');
+    if(!table||typeof lines!=='function'||typeof ROOMS==='undefined')return;
+    var keys=['kitchen','hall','bed1','bed2','bath'];
+    if(ROOMS.balc)keys.push('balc');
+    if(ROOMS.puja)keys.push('puja');
+    if(ROOMS.mywall)keys.push('mywall');
+    var gstBox=document.querySelector('#gst');
+    var gstOn=!!(gstBox&&gstBox.checked);
+    var esc=function(t){return String(t).replace(/[<>&"]/g,'');};
+    var rooms=keys.map(function(k){
+      var sub=lines(k).reduce(function(s,l){return s+l.q*l.rate;},0);
+      return {name:ROOMS[k],sub:sub};
+    });
+    var subTotal=rooms.reduce(function(s,r){return s+r.sub;},0);
+    var gst=gstOn?subTotal*.18:0;
+
+    var box=document.querySelector('#vhRoomPay');
+    if(!box){
+      box=document.createElement('div');
+      box.id='vhRoomPay';
+      table.parentNode.insertBefore(box,table);
+    }
+    box.innerHTML='<h3>Payment — each room separate</h3>'
+      +'<p class="vh-pay-note">Room by room amount'
+      +(gstOn?' with 18% GST added.':' — GST is not added.')
+      +' Full item list is below.</p>'
+      +'<div class="vh-pay-grid">'
+      +rooms.map(function(r){
+        return '<div class="vh-pay-card"><span>'+esc(r.name)+'</span>'
+          +'<strong>'+fmt(r.sub+(gstOn?r.sub*.18:0))+'</strong>'
+          +'<small>'+(gstOn?fmt(r.sub)+' + GST':'GST not added')+'</small></div>';
+      }).join('')
+      +'</div>'
+      +'<div class="vh-pay-total"><span>Sub total <b>'+fmt(subTotal)+'</b></span>'
+      +'<span>GST 18% <b>'+fmt(gst)+'</b></span>'
+      +'<span>Grand total <b>'+fmt(subTotal+gst)+'</b></span></div>';
+
+    /* A total row after each room's items in the bill. */
+    var rows=Array.prototype.slice.call(table.querySelectorAll('tr'));
+    rooms.forEach(function(r){
+      var last=null;
+      rows.forEach(function(row){
+        var first=row.cells&&row.cells[0];
+        if(first&&first.textContent.trim()===r.name)last=row;
+      });
+      if(!last)return;
+      var tr=document.createElement('tr');
+      tr.className='vh-room-sub';
+      tr.innerHTML='<td colspan="4">'+esc(r.name)+' total</td><td>'+fmt(r.sub)+'</td>';
+      last.parentNode.insertBefore(tr,last.nextSibling);
+    });
+    /* Overall sub total just above the GST row. */
+    var gstRow=null;
+    Array.prototype.forEach.call(table.querySelectorAll('tr'),function(row){
+      var first=row.cells&&row.cells[0];
+      if(first&&first.textContent.trim()==='GST')gstRow=row;
+    });
+    if(gstRow){
+      var subRow=document.createElement('tr');
+      subRow.className='vh-sub-total';
+      subRow.innerHTML='<td colspan="4">Sub total (all rooms)</td><td>'+fmt(subTotal)+'</td>';
+      gstRow.parentNode.insertBefore(subRow,gstRow);
+    }
+  }
+  if(typeof quote==='function'){
+    var prevQuote=quote;
+    quote=function(){
+      prevQuote();
+      try{roomPay();}catch(e){}
+    };
+    try{quote();}catch(e){}
+  }
+})();
+</script>
 </body></html>
