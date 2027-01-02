@@ -1607,7 +1607,7 @@ return `Turn the attached design picture into a photorealistic interior photogra
 let aiImg='',genImg='';
 const AI_MODELS=['gemini-3-pro-image','gemini-2.5-flash-image'];
 function gkey(){try{return localStorage.getItem('velhomes-gemini-key')||''}catch(e){return ''}}
-function openAI(){PSEL=SEL=P=null;if(photo()){paint();aiImg=cv.toDataURL('image/jpeg',.92)}else{place();R.render(scene,cam);aiImg=R.domElement.toDataURL('image/jpeg',.92)}pop();
+function openAI(){PSEL=SEL=P=null;if(photo()){paint();aiImg=cv.toDataURL('image/jpeg',.92)}else{if(window.VH_HOUSE_FINISH)VH_HOUSE_FINISH();place();R.render(scene,cam);aiImg=R.domElement.toDataURL('image/jpeg',.92)}pop();
 document.body.insertAdjacentHTML('beforeend',`<div id="cad"><button data-cadx="1">← Back to design</button><h2>Photo-real view with AI</h2><div style="max-width:1100px;margin:10px auto;padding:12px;border:1px solid var(--line);border-radius:10px"><h3 style="margin:0 0 6px">Generate here with Gemini</h3><p style="margin:0 0 8px">Paste your Gemini API key once — it stays only in this browser, on this device. It is never saved in the design file or sent anywhere except Google Gemini.</p><input id="gkey" type="password" placeholder="Gemini API key" autocomplete="off" value="${gkey().replace(/"/g,'&quot;')}" style="display:block;width:100%;margin:6px 0;padding:10px;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px"><button data-gen="1">✨ Generate photo-real image (Nano Banana 3)</button><p id="genmsg"></p><img id="genimg" alt="AI generated photo-real view" style="display:none;width:100%;max-width:1100px;margin:10px auto"><div id="genrow" style="display:none;justify-content:center">${dlc?'<button data-gendl="1">Download generated image</button>':'<p>Press and hold the generated picture to save it.</p>'}</div></div><p>Or do it manually: save the picture, copy the text, then give both to Gemini or another AI image tool.</p><img alt="Current design view" src="${aiImg}">${dlc?'<button data-aiimg="1">Download picture</button>':'<p>Press and hold the picture to save it.</p>'}<textarea id="brief" readonly rows="12" style="display:block;width:100%;margin:10px 0;font:inherit;color:inherit;background:var(--card)"></textarea><button data-copy="1">Copy text</button><p id="cadmsg"></p></div>`);$('#brief').value=brief()}
 async function genAI(){const say=m=>{const p=$('#genmsg');if(p)p.textContent=m},key=(($('#gkey')||{}).value||'').trim();
 if(!key){say('Add your Gemini API key first.');return}
@@ -1734,7 +1734,7 @@ PTS[k].forEach(([n,f,mm],i)=>{const a=x+f*w,b=y+h-mm/304.8*s;p.o(a,b,15,2.5);p.t
 p.table(50,730,[80,460,300,300],[['No.','Point','Height from floor','From left corner'],...PTS[k].map(([n,f,mm],i)=>[i+1,n,mm+' mm',FT(f*r.w)])],34);
 ['Typical heights: confirm with client and licensed electrician / plumber.','Match points to appliance manuals before chasing walls.','Pressure-test water lines before tiling.'].forEach((n,i)=>p.t('• '+n,1230,760+i*40,17,'left',480));return p.c}
 function walls(k){return withView(()=>{const r=S.rooms[k];S.room=k;const p=pg(`Step 4: Wall elevations: ${ROOMS[k]}`,'Carpenter, painter, tiler, site supervisor');[['back','Main wall',r.w,''],['panelL','Left wall',r.d,'L'],['panelR','Right wall',r.d,'R'],['panelF','Door wall',r.w,'F']].forEach(([f,n,w,q],i)=>{FACE=f;paint();const x=90+i%2*840,y=145+(i/2|0)*500;p.g.drawImage(cv,135,138,1530,837,x,y,750,410);p.r(x,y,750,410,2);p.t(n,x,y-10,21,'left',0,1);p.dim(x,y+432,x+750,y+432,`${FT(w)} (${MM(w)} mm)`);p.dim(x-26,y,x-26,y+410,`9'-0" (2743)`);p.t(`Paint: ${r.wall} · Panel: ${r['panel'+q]||'None'} · Decor: ${r['decor'+q]||'None'} · Picture shows the look, not the scale`,x,y+462,16,'left',750)});return p.c})}
-function renders(ks){return withView(()=>{const out=ks.map(k=>{S.room=k;FACE='back';paint();const p=pg(`Step 3: Design view: ${ROOMS[k]}`,'Client');p.g.drawImage(cv,110,120,1530,1020);return p.c});if(ks.length>1){S.room='all';view();draw();place();R.render(scene,cam);const p=pg('Step 3: 3D view: whole house','Client'),c=R.domElement,q=Math.min(1600/c.width,1000/c.height);p.g.drawImage(c,(1754-c.width*q)/2,130,c.width*q,c.height*q);out.push(p.c)}return out})}
+function renders(ks){return withView(()=>{const out=ks.map(k=>{S.room=k;FACE='back';paint();const p=pg(`Step 3: Design view: ${ROOMS[k]}`,'Client');p.g.drawImage(cv,110,120,1530,1020);return p.c});if(ks.length>1){S.room='all';view();draw();if(window.VH_HOUSE_FINISH)VH_HOUSE_FINISH();place();R.render(scene,cam);const p=pg('Step 3: 3D view: whole house','Client'),c=R.domElement,q=Math.min(1600/c.width,1000/c.height);p.g.drawImage(c,(1754-c.width*q)/2,130,c.width*q,c.height*q);out.push(p.c)}return out})}
 function house(){const p=pg('Step 2: Floor plan: whole house (assumed room arrangement)','Client, site supervisor'),R2=S.rooms,rows=[['bed1','bath','bed2'],['hall','kitchen','puja']],wd=Math.max(...rows.map(a=>a.reduce((s,k)=>s+R2[k].w,0))),d0=Math.max(...rows[0].map(k=>R2[k].d)),d1=Math.max(...rows[1].map(k=>R2[k].d)),s=Math.min(1550/wd,930/(d0+d1+R2.balc.d)),x0=120,y0=170;let area=0;
 const room=(k,x,y)=>{const r=R2[k],a=x0+x*s,b=y0+y*s;area+=r.w*r.d;p.r(a,b,r.w*s,r.d*s,5);p.t(ROOMS[k],a+r.w*s/2,b+r.d*s/2-8,20,'center',r.w*s-10,1);p.t(`${FT(r.w)} x ${FT(r.d)}`,a+r.w*s/2,b+r.d*s/2+20,17,'center',r.w*s-10);p.t(Math.round(r.w*r.d)+' sq ft',a+r.w*s/2,b+r.d*s/2+44,15,'center')};
 rows.forEach((a,n)=>{let x=0;a.forEach(k=>{room(k,x,n?d0:0);x+=R2[k].w})});room('balc',0,d0+d1);p.dim(x0,y0-30,x0+R2.bed1.w*s+R2.bath.w*s+R2.bed2.w*s,y0-30,FT(R2.bed1.w+R2.bath.w+R2.bed2.w));p.dim(x0-40,y0,x0-40,y0+(d0+d1)*s,FT(d0+d1));p.t(`Total drawn area: ${Math.round(area)} sq ft. Replace with the measured flat plan before execution.`,50,1140,19);return p.c}
@@ -2008,7 +2008,7 @@ function lowRun(r){for(let i=0;i<4;i++){const x=200+i*200;door(r,x,470,200,170,C
 for(const n of['kit','ward','hall2','bath2']){const f=window[n];window[n]=function(r){f(r);if(FACE==='back'&&r.shape&&SHP(S.room))persp(r)}}
 const bdS=build;build=function(k,full){const g=bdS(k,full),r=S.rooms[k];if(r?.shape&&SHP(k))[[-1,Math.PI/2],[1,-Math.PI/2]].slice(0,r.shape==='U'?2:1).forEach(([s,a])=>units(g,r,r.d*.65,2.5,1.4,0,'hinge',s*(r.w/2-.75),r.d*.12,a));return g};
 const lnS=lines;lines=function(k){const o=lnS(k),r=S.rooms[k];if(r?.shape&&SHP(k))o.push({room:ROOMS[k],n:`${r.shape}-shape side cabinets, ${r.finish}`,q:Math.round((r.shape==='U'?2:1)*r.d*.65*2.5),u:'sq ft',rate:Math.round(FIN[r.finish]*(FX[S.tier]||1))});return o};
-function download3d(){if(!(S.rooms[S.room]||S.room==='all'))return;toast('Preparing 3D views…');setTimeout(()=>{const keep=[S.mode,yaw,pitch,dist,SEL,PSEL];SEL=PSEL=null;S.mode='3d';update(true);
+function download3d(){if(!(S.rooms[S.room]||S.room==='all'))return;toast('Preparing 3D views…');setTimeout(()=>{const keep=[S.mode,yaw,pitch,dist,SEL,PSEL];SEL=PSEL=null;S.mode='3d';update(true);if(window.VH_HOUSE_FINISH)VH_HOUSE_FINISH();
 const pages=Object.entries(CAMS).map(([n,[y,p,k]])=>{view();yaw=y;pitch=p;dist*=k;sy=yaw;sp=pitch;sd=dist;R.setPixelRatio(1);R.setSize(1650,1030,false);cam.aspect=1650/1030;cam.updateProjectionMatrix();place();R.render(scene,cam);const q=pg(`3D view: ${ROOMS[S.room]}, ${n}`,'Client, site team');q.g.drawImage(R.domElement,52,115,1650,1030);return q.c});
 [S.mode,yaw,pitch,dist,SEL,PSEL]=keep;sy=yaw;sp=pitch;sd=dist;R.setPixelRatio(Math.min(devicePixelRatio,2));sw=0;update(true);toast('');
 if(dlc)dlc.save({filename:`interior-studio-${S.room}-3d-views.pdf`,data:pdfMany(pages)}).catch(x=>{if(x.code!=='declined'){toast('Could not save the file here.');setTimeout(()=>toast(''),4000)}});else{$('#docs')?.remove();document.body.insertAdjacentHTML('beforeend',`<div id="docs"><div class="dtop"><button data-dx="1">← Back</button></div><p>Press and hold a view to save it.</p>${pages.map((c,i)=>`<img alt="3D view ${i+1}" src="${c.toDataURL('image/jpeg',.85)}">`).join('')}</div>`)}},60)}
@@ -3104,7 +3104,7 @@ function BK_download(target){
   setTimeout(()=>{
     const keep={room:S.room,mode:S.mode,face:FACE,sel:SEL,psel:PSEL};
     try{
-      S.room=target==='all'?'all':keep.room;S.mode='3d';SEL=PSEL=null;update(true);
+      S.room=target==='all'?'all':keep.room;S.mode='3d';SEL=PSEL=null;update(true);if(window.VH_HOUSE_FINISH)VH_HOUSE_FINISH();
       const got=BK_collect();
       if(!got.parts.length)throw new Error('no model');
       const label=target==='all'?'whole-house':keep.room;
@@ -4127,12 +4127,16 @@ function ensureHallItem(b){
   room[b.flag]=1;
 }
 function ensureHallItems(){
-  BUILTINS.forEach(function(b){
+  BUILTINS.forEach(function(b,bi){
     ensureHallItem(b);
     /* Kids models load only when the kids room is opened, so the
        studio open stays fast. */
-    if(b.pending&&S.room===b.room){
-      b.pending=false;loadBuiltin(b);
+    if(b.pending&&(S.room===b.room||S.room==='all')){
+      b.pending=false;
+      /* Entering the house needs every room's models; stagger the
+         loads so parsing them cannot freeze the phone. */
+      if(S.room==='all')setTimeout(function(){loadBuiltin(b)},bi*350);
+      else loadBuiltin(b);
     }
   });
 }
@@ -4179,16 +4183,19 @@ function loadBuiltin(b){
              norm.template,snap,old?old.record:null);
     MODELS[b.name].builtin=true;
     ensureHallItem(b);
-    /* Whole house 3D is a light construction view and does not use
-       the real models, so a model arriving in the background must
-       not rebuild it (that rebuild chain froze the phone black). */
+    /* Whole house 3D shows the same real models as the single
+       rooms; a model arriving in the background refreshes it
+       once, coalesced (the old per-model rebuild chain froze
+       the phone black). */
     if(S.room!=='all')try{update(true)}catch(e){}
+    else if(window.VH_HOUSE_REFRESH)VH_HOUSE_REFRESH();
   }).catch(function(){
     if(MODELS[b.name])MODELS[b.name].error='load';
     /* One retry: a dropped fetch on the phone must not leave the
        piece as a grey box for the whole session. */
     if(!b.retried){b.retried=1;setTimeout(function(){loadBuiltin(b)},3000)}
     if(S.room!=='all')try{update(true)}catch(e){}
+    else if(window.VH_HOUSE_REFRESH)VH_HOUSE_REFRESH();
   });
 }
 /* One-time style migration for Vel's puja + balcony photos: cream
@@ -7246,21 +7253,29 @@ restore();
 })();
 </script>
 <script>
-/* WHOLE HOUSE 3D — black-screen fix (Vel: "Whole house 3D
-   construction out with a black screen").
-   Cause: this view used to build every room at full detail in one
-   go — master/kids cupboard walls and dressed beds, wall decor and
-   panel canvas textures for all 7 rooms, every real GLB model
-   (sofa, door, kids toys, puja and balcony pieces, ~12 MB) loading
-   at once, and each model that arrived rebuilt the whole house
-   again. On the phone that froze the main thread and the canvas
-   stayed black.
-   Fix: Whole house is now a light construction view — each room's
-   floor, low walls and main furniture in the chosen colours, with
-   its name label, built in one cheap pass. No GLB models, no
-   per-room decor textures, no normal-map generation. The single
-   rooms keep their full detail exactly as before. */
+/* WHOLE HOUSE 3D — the same design as the single rooms (Vel: a
+   single room shows the design he made, but the all-rooms view
+   did not come out correct).
+   Cause: this view used to draw its own simplified generic blocks
+   for every room — a plain sofa, plain bed, plain cupboards —
+   ignoring the layout, finishes, colours, wall panels, placed
+   furniture and real models he had set in each room, and without
+   the single-room colour/lighting finish, so it looked like a
+   different, mixed-up house.
+   Fix: every room here is built by the exact same build(k,true)
+   the single-room 3D view uses (true = low cutaway walls so the
+   inside stays visible from above; the design itself is
+   unchanged), finished with the same cine()/dress() pass, and
+   placed in the floor-plan arrangement. To keep the phone from
+   freezing or going black (the old full-detail house did that),
+   rooms are added one per animation frame over a lit plot with
+   room labels, the pixel ratio is capped in this view, the thin
+   edge outlines are dropped at this distance, and a model that
+   arrives late refreshes the house once (coalesced), not per
+   model. Downloads/exports flush the queue first via
+   VH_HOUSE_FINISH() so they never capture a half-built house. */
 (function(){
+  var gen=0,queue=[],refreshT=null;
   function disposeWorld(){
     if(typeof world==='undefined'||!world)return;
     scene.remove(world);
@@ -7285,114 +7300,93 @@ restore();
     q.textAlign='center';q.fillText(text,256,64);
     var s=new THREE.Sprite(new THREE.SpriteMaterial({
       map:new THREE.CanvasTexture(c),depthTest:false}));
-    s.scale.set(4.9,.92,1);s.position.set(x,3.55,z);g.add(s);
+    s.scale.set(4.4,.83,1);s.position.set(x,9.3,z);g.add(s);
   }
-  function omPlane(g,w,h,x,y,z){
-    var c=document.createElement('canvas');c.width=c.height=320;
-    var q=c.getContext('2d');
-    q.fillStyle='#faf3e3';q.fillRect(0,0,320,320);
-    q.strokeStyle='rgba(176,132,52,.8)';q.lineWidth=4;
-    q.beginPath();q.arc(160,160,128,0,7);q.stroke();
-    q.beginPath();q.arc(160,160,96,0,7);q.stroke();
-    q.fillStyle='#a87c2e';q.font='130px serif';
-    q.textAlign='center';q.textBaseline='middle';
-    q.fillText('ॐ',160,168);
-    var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),
-      new THREE.MeshStandardMaterial({
-        map:new THREE.CanvasTexture(c),roughness:.9}));
-    m.position.set(x,y,z);g.add(m);
+  /* Same material finish as a single room: cine() (colour
+     conversion, matte finish, normal maps) then dress(). Both
+     walk the whole world; already-finished materials are guarded
+     inside cine(), and the extra key light cine() adds each call
+     is removed again — the house has its own sun. Edge outlines
+     are dropped: at whole-house distance they are noise, and
+     they doubled the draw calls. */
+  function finish(g){
+    var lines=[];
+    g.traverse(function(o){if(o.isLineSegments)lines.push(o)});
+    lines.forEach(function(o){
+      if(o.parent)o.parent.remove(o);
+      if(o.geometry)o.geometry.dispose();
+      if(o.material)o.material.dispose();
+    });
+    var before=g.children.slice(),realWorld=world;
+    world=g; /* cine()/dress() walk the global world */
+    try{cine()}catch(e){}
+    try{dress()}catch(e){}
+    world=realWorld;
+    g.children.slice().forEach(function(c){
+      if(before.indexOf(c)<0&&c.isLight)g.remove(c);
+    });
   }
-  function roomGroup(k){
-    var r=S.rooms[k],w=r.w,d=r.d,g=new THREE.Group();
-    g.userData.k=k;
-    var wallM=mat(COL[r.wall]||'#f4f2ec'),
-        accent=mat(COL[r.accent]||'#8a9a8b'),
-        shutter=tm(r.finish,COL[r.shutter]||'#c19a6b',2,1),
-        wood=mat('#9a6334'),white=mat('#f7f5f0'),
-        dark=mat('#1c1e20',{roughness:.35}),
-        gold=mat('#c9a24b',{metalness:.4,roughness:.35}),
-        glass=mat('#cfe4ea',{transparent:true,opacity:.3,roughness:.15});
-    /* floor + walls: full height at the back and left, low
-       construction walls at the front and right so every room
-       stays visible from above */
-    box(g,w,.2,d,0,-.1,0,
-      tm(r.floor,FC[r.floor]||'#d8d4cc',Math.max(1,w/4),Math.max(1,d/4)));
-    box(g,w,3,.2,0,1.5,-d/2-.1,wallM);
-    box(g,.2,3,d,-w/2-.1,1.5,0,wallM);
-    box(g,w,.35,.18,0,.17,d/2+.09,wallM);
-    box(g,.18,.35,d,w/2+.09,.17,0,wallM);
-    if(k==='kitchen'){
-      box(g,w-2,2.7,1.9,-.3,1.35,-d/2+1,shutter);
-      box(g,w-1.8,.15,2,-.3,2.78,-d/2+1,mat('#e6e3de'));
-      box(g,1.9,2.7,d-3,-w/2+1,1.35,.5,shutter);
-      box(g,w-2,.14,.08,-.3,2.7,-d/2+1.98,dark);
-      box(g,2,.06,1.4,-1.3,2.88,-d/2+1,dark);
-      box(g,1.6,.06,1.2,1.2,2.88,-d/2+1,mat('#8d9396',{metalness:.3}));
-    }else if(k==='hall'){
-      box(g,w*.6,2.9,.4,0,1.45,-d/2+.3,shutter);
-      box(g,4.6,2,.15,0,1.75,-d/2+.55,dark);
-      box(g,w*.6,1,1.3,0,.5,-d/2+1.1,wood);
-      box(g,5,.06,4,0,.04,.8,mat(COL[r.shutter]||'#c19a6b'));
-      box(g,3,.8,1.7,0,.42,.6,wood);
-      box(g,7,1.2,2.6,0,.6,d/2-1.8,accent);
-      box(g,7,1.7,.6,0,1.35,d/2-.75,accent);
-      [-1.7,1.7].forEach(function(x){
-        box(g,2.6,.5,1.6,x,1.25,d/2-1.9,white);
+  function addRoom(k,p){
+    var g=build(k,true);
+    if(k==='balc'){
+      /* The balcony's single-room backdrop planes (trees outside,
+         living room inside) are scenery for that room alone; in
+         the house they would cover the neighbouring rooms. */
+      var wide=[];
+      g.traverse(function(o){
+        var q=o.geometry&&o.geometry.parameters;
+        if(o.isMesh&&q&&q.width>4&&q.height>5)wide.push(o);
       });
-      box(g,2.6,1.2,4.5,-w/2+1.8,.6,d/2-3.4,accent);
-    }else if(k==='bed1'||k==='bed2'){
-      box(g,w*.72,2.9,1.8,-w/2+w*.36+.1,1.45,-d/2+1,shutter);
-      [-.18,0,.18].forEach(function(f){
-        box(g,.07,2.7,.06,-w/2+w*.36+.1+f*w,1.45,-d/2+1.93,dark);
-      });
-      box(g,5,1,5.5,w/2-2.7,.5,d/2-3,accent);
-      box(g,4.8,.5,5.3,w/2-2.7,1.2,d/2-3,white);
-      box(g,4.85,.2,3.4,w/2-2.7,1.52,d/2-3.95,accent);
-      box(g,5,2,.35,w/2-2.7,1.1,d/2-.35,wood);
-      [-1.1,1.1].forEach(function(a){
-        box(g,1.8,.4,1,w/2-2.7+a,1.6,d/2-1.3,white);
-      });
-      if(k==='bed2')box(g,3.2,.15,1.8,w/2-1.9,2.2,-d/2+1,wood);
-    }else if(k==='bath'){
-      box(g,4,2.4,1.8,-w/2+3,1.2,-d/2+1,shutter);
-      box(g,4.2,.14,2,-w/2+3,2.47,-d/2+1,dark);
-      box(g,2.4,1.3,.1,-w/2+3,2.25,-d/2+.12,
-        mat('#cfe0e4',{metalness:.3,roughness:.1}));
-      cyl(g,.7,.5,1.4,1.2,.7,-d/2+1,'#f4f4f0');
-      box(g,.1,2.8,3,w/2-2.5,1.4,-d/2+1.5,glass);
-    }else if(k==='puja'){
-      omPlane(g,2.7,2.7,0,1.75,-d/2+.06);
-      box(g,4.6,1.9,1.6,0,.95,-d/2+.95,wood);
-      box(g,4.4,.9,.08,0,.5,-d/2+1.78,white);
-      [-1.1,1.1].forEach(function(x){
-        cyl(g,.09,.13,.8,x,2.3,-d/2+.8,'#c9a24b');
-      });
-      cyl(g,.3,.4,.7,0,2.25,-d/2+.8,'#c9a24b');
-      box(g,3.4,.05,2.2,0,.03,.9,mat('#e3d5ba'));
-    }else if(k==='balc'){
-      box(g,w,2.6,.08,0,1.3,d/2-.05,glass);
-      box(g,w,.12,.14,0,2.66,d/2-.05,dark);
-      [-w/2+.1,0,w/2-.1].forEach(function(x){
-        box(g,.09,2.6,.09,x,1.3,d/2-.05,dark);
-      });
-      cyl(g,.75,.6,1.1,-w/2+1.3,.55,d/2-1.3,'#b8a894');
-      cyl(g,.05,.07,1.4,-w/2+1.3,1.7,d/2-1.3,'#6d5136');
-      [[0,2.9,0,.85],[-.5,2.5,.2,.6],[.5,2.55,-.15,.62]]
-        .forEach(function(p,i){
-          var s=new THREE.Mesh(new THREE.SphereGeometry(p[3],16,12),
-            mat(['#6b8f4e','#7a9c58','#5d8145'][i],{roughness:1}));
-          s.position.set(-w/2+1.3+p[0],p[1],d/2-1.3+p[2]);
-          s.castShadow=true;g.add(s);
-        });
-      cyl(g,1.1,1.1,.08,0,1.9,-d/2+.65,'#c9a06b');
-      [-.95,.95].forEach(function(x){
-        box(g,1.3,1.5,.08,x,2.05,-d/2+.16,mat('#c9a06b'));
-      });
+      wide.forEach(function(o){if(o.parent)o.parent.remove(o)});
+      g.rotation.y=Math.PI;
     }
-    return g;
+    g.position.set(p.x,0,p.z);
+    world.add(g);
+    finish(g);
   }
+  function step(myGen){
+    if(myGen!==gen||S.room!=='all')return;
+    var job=queue.shift();
+    if(!job){try{DYN_ROOM=null}catch(e){}return}
+    try{addRoom(job.k,job)}catch(e){
+      /* one room must not black out the whole house */}
+    try{DYN_ROOM=null}catch(e){}
+    if(!queue.length)R.shadowMap.needsUpdate=true;
+    window.VH_DRAW_GEN=(window.VH_DRAW_GEN||0)+1;
+    if(queue.length)requestAnimationFrame(function(){step(myGen)});
+  }
+  /* Downloads, PDF pages and exports capture the scene at once:
+     finish building every room synchronously first. */
+  window.VH_HOUSE_FINISH=function(){
+    if(S.room!=='all'||!queue.length)return;
+    var jobs=queue;queue=[];
+    jobs.forEach(function(job){
+      try{addRoom(job.k,job)}catch(e){}
+    });
+    try{DYN_ROOM=null}catch(e){}
+    R.shadowMap.needsUpdate=true;
+    window.VH_DRAW_GEN=(window.VH_DRAW_GEN||0)+1;
+  };
+  /* A real model arriving in the background (sofa, toys, puja
+     pieces) refreshes the house once, coalesced — the old
+     per-model rebuild chain froze the phone black. */
+  window.VH_HOUSE_REFRESH=function(){
+    if(S.room!=='all')return;
+    clearTimeout(refreshT);
+    refreshT=setTimeout(function(){
+      if(S.room!=='all')return;
+      var pending=false;
+      try{pending=Object.keys(MODELS).some(function(n){
+        var m=MODELS[n];
+        return m.builtin&&!m.template&&!m.error;
+      })}catch(e){}
+      if(pending){window.VH_HOUSE_REFRESH();return}
+      try{draw()}catch(e){}
+    },2500);
+  };
   function setPixelRatio(all){
-    var want=Math.min(window.devicePixelRatio||1,2);
+    var want=all?Math.min(window.devicePixelRatio||1,1.25)
+                :Math.min(window.devicePixelRatio||1,2);
     if(R.getPixelRatio()!==want){
       R.setPixelRatio(want);
       if(el.clientWidth){
@@ -7402,14 +7396,13 @@ restore();
     }
   }
   function drawHouse(){
+    gen++;var myGen=gen;queue=[];
     disposeWorld();
     world=new THREE.Group();moving=[];scene.add(world);
     var day=Math.max(.25,Math.sin((S.hour-6)/12*Math.PI));
     scene.background=new THREE.Color('#1d2a36')
       .lerp(new THREE.Color('#b7cec0'),day);
     try{R.setClearColor(scene.background,1)}catch(e){}
-    var ground=box(world,40,.25,34,1.5,-.34,2.5,mat('#7f957f'));
-    ground.castShadow=false;
     var rows=[['bed1','bath','bed2'],['hall','kitchen']],
         dep=rows.map(function(a){
           return Math.max.apply(null,a.map(function(k){
@@ -7431,35 +7424,50 @@ restore();
     if(S.rooms.balc)pos.balc={
       x:pos.hall.x,
       z:pos.hall.z+S.rooms.hall.d/2+S.rooms.balc.d/2};
+    var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
     Object.keys(pos).forEach(function(k){
-      try{
-        var g=roomGroup(k);
-        g.position.set(pos[k].x,0,pos[k].z);
-        world.add(g);
-        label(world,ROOMS[k]||k,pos[k].x,pos[k].z);
-      }catch(e){/* one room must not black out the whole house */}
+      var r=S.rooms[k];
+      x0=Math.min(x0,pos[k].x-r.w/2);x1=Math.max(x1,pos[k].x+r.w/2);
+      z0=Math.min(z0,pos[k].z-r.d/2);z1=Math.max(z1,pos[k].z+r.d/2);
     });
-    world.add(new THREE.HemisphereLight('#ffffff','#8a7a66',.8));
+    var ground=box(world,x1-x0+8,.25,z1-z0+8,
+      (x0+x1)/2,-.34,(z0+z1)/2,mat('#7f957f'));
+    ground.castShadow=false;
+    var hemi=new THREE.HemisphereLight('#ffffff','#8a7a66',1.0);
+    hemi.userData.lin=1;world.add(hemi);
     var sun=new THREE.DirectionalLight('#fff2df',1.15);
     sun.position.set(-10,18,14);sun.castShadow=true;
     sun.shadow.mapSize.set(1024,1024);
     Object.assign(sun.shadow.camera,
-      {left:-24,right:24,top:24,bottom:-24});
+      {left:-26,right:26,top:26,bottom:-26});
     sun.shadow.bias=-.0005;sun.shadow.normalBias=.03;
-    world.add(sun);
+    sun.userData.lin=1;world.add(sun);
+    var rim=new THREE.DirectionalLight('#cfe0ff',.18);
+    rim.position.set(12,10,-10);rim.userData.lin=1;world.add(rim);
+    Object.keys(pos).forEach(function(k){
+      label(world,ROOMS[k]||k,pos[k].x,pos[k].z);
+    });
+    finish(world);
     R.toneMapping=THREE.ACESFilmicToneMapping;
-    R.toneMappingExposure=1.06;
+    R.toneMappingExposure=1.02;
     R.shadowMap.needsUpdate=true;
-    /* Force a fresh frame now, and tell the render loop the scene
-       changed, so a cleared/black buffer can never sit on screen. */
+    /* Lit plot + labels on screen first, then one real room per
+       frame — never a black or frozen screen. */
     window.VH_DRAW_GEN=(window.VH_DRAW_GEN||0)+1;
     try{place();R.render(scene,cam)}catch(e){}
     if(typeof cv!=='undefined')cv.hidden=true;
     R.domElement.hidden=false;
+    queue=['hall','kitchen','bed1','bed2','bath','puja','balc']
+      .filter(function(k){return pos[k]})
+      .map(function(k){return{k:k,x:pos[k].x,z:pos[k].z}});
+    requestAnimationFrame(function(){step(myGen)});
   }
   var prevDrawHouse=draw;
   draw=function(){
-    if(S.room!=='all'){setPixelRatio(false);prevDrawHouse();return}
+    if(S.room!=='all'){
+      gen++;queue=[];
+      setPixelRatio(false);prevDrawHouse();return;
+    }
     setPixelRatio(true);
     try{drawHouse()}
     catch(e){
@@ -7490,6 +7498,15 @@ restore();
       }
     }
   };
+  /* Dragging drops the pixel ratio to 1 and the shared handler
+     restores it to full on release; in this view restore only
+     to the house cap. Registered after that handler, same phase,
+     so it runs after it. */
+  ['pointerup','pointercancel'].forEach(function(n){
+    el.addEventListener(n,function(){
+      if(S.room==='all'){setPixelRatio(true);try{sw=0}catch(e){}}
+    },true);
+  });
   /* If the phone drops the WebGL context under memory pressure,
      allow it to restore and redraw instead of staying black. */
   if(R.domElement&&R.domElement.addEventListener){
